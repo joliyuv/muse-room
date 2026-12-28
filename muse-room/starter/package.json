@@ -1,0 +1,9 @@
+{
+  "name": "muse-room",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "shots": "node shots.mjs index.html shots" },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "0.28.2", "playwright-core": "1.66.1" }
+}
