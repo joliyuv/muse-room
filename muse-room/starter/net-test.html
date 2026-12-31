@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>天气联网测试</title>
+<style>body{margin:0;min-height:100vh;background:#ece2dc;color:#2b211d;font:17px/1.6 -apple-system,"PingFang SC",sans-serif;padding:32px 24px;box-sizing:border-box}h1{font-size:22px}input,button{font:inherit;height:46px;border-radius:12px;border:1px solid #b9a89c;padding:0 14px;background:#fff;color:inherit}button{background:#4b2a8c;color:#fff;border:0}#big{font-size:30px;font-weight:700;margin:26px 0 6px;white-space:pre-line}#why{color:#6b5a50;word-break:break-word}</style>
+<h1>这里能不能拿到实时天气？</h1><p>写一个城市，点测试。只会把城市名和它的经纬度发给天气服务 Open-Meteo。</p>
+<input id="c" value="上海" aria-label="城市"> <button id="b">测试</button><div id="big"></div><div id="why"></div>
+<script>
+// WMO weather codes, from the Open-Meteo docs
+function kind(c){return c<=1?'晴':c<=48?'多云':(c>=71&&c<=77)||c===85||c===86?'雪':'雨'}
+async function get(u){const a=new AbortController(),t=setTimeout(()=>a.abort(),8000);try{const r=await fetch(u,{signal:a.signal});if(!r.ok)throw Error('服务返回 '+r.status);return await r.json()}finally{clearTimeout(t)}}
+async function look(name){
+  const g=await get('https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&name='+encodeURIComponent(name));
+  if(!g.results)throw Error('没找到这个城市');const p=g.results[0];
+  const w=await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=weather_code,is_day&daily=sunrise,sunset&timezone=auto&forecast_days=1`);
+  const clock=new Intl.DateTimeFormat('zh-CN',{timeZone:w.timezone,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());
+  return{place:p.name,country:p.country||'',clock,kind:kind(w.current.weather_code),code:w.current.weather_code,rise:w.daily.sunrise[0].slice(11),set:w.daily.sunset[0].slice(11),zone:w.timezone}}
+const $=i=>document.getElementById(i);
+async function run(){$('big').textContent='正在问…';$('why').textContent='';try{const r=await look($('c').value.trim());$('big').textContent=`可以联网\n${r.place} ${r.clock} ${r.kind}`;$('why').textContent=`${r.country}，日出 ${r.rise}，日落 ${r.set}，时区 ${r.zone}，天气代码 ${r.code}`;window.last=r}catch(e){window.last=null;$('big').textContent='拿不到天气';$('why').textContent='原因：'+(e.name==='AbortError'?'等了 8 秒没有回应':e.message)+'。这种情况下，房间要退回手动切换天气。'}}
+$('b').onclick=run;run()
+</script></html>

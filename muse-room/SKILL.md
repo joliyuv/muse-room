@@ -1,6 +1,6 @@
 ---
 name: muse-room
-description: 从零搭建一间属于用户自己的 Muse Room：角色住在里面、能转动视角、随时间变化的 Three.js 3D 房间，最后打包成单个 index.html 放进 Meta Muse 的 Space。当用户说想给自己的 Muse 或虚拟角色做房间、小屋、3D room、Muse Space 房间，或想继续修改、打包这样的房间时使用。也适用于不会写代码的用户。
+description: 从零搭建一间属于用户自己的 Muse Room：角色住在里面、能转动视角、跟着用户当地时间和天气变化的 Three.js 3D 房间，最后打包成单个 index.html 放进 Meta Muse 的 Space。当用户说想给自己的 Muse 或虚拟角色做房间、小屋、3D room、Muse Space 房间，或想继续修改、打包这样的房间时使用。也适用于不会写代码的用户。
 ---
 
 # Muse Room 搭建流程
@@ -22,7 +22,7 @@ description: 从零搭建一间属于用户自己的 Muse Room：角色住在里
 | 1 角色 | 只做角色，不做房间 | 四个角度加两个动作，可转动的预览 |
 | 2 房间 | 房间、家具、窗景、各时段光线 | 与参考图并排对比，各时段对比，可转动的预览 |
 | 3 动作 | 走、坐、工作、睡觉等 | 每个动作的近景，可播放的预览 |
-| 4 互动与界面 | 点击、按钮、时间、天气、手机排版 | 手机尺寸的效果图和预览 |
+| 4 互动与界面 | 接上当地时间和天气，点击、按钮、手机排版 | 手机尺寸的效果图和预览，各种天气和断网的样子 |
 | 5 流畅 | 省电、切走再回来、镜头 | 检查结果，用人话写 |
 | 6 交付 | 一个 index.html，加 README 和源码，打成 ZIP | ZIP，以及发给 Muse 的那句话 |
 
@@ -30,18 +30,21 @@ description: 从零搭建一间属于用户自己的 Muse Room：角色住在里
 
 ## 从模板开始
 
-`starter/` 是一个能直接运行的骨架，角色和家具只是占位的方块和圆球，**必须换成用户自己的设计**。已经做好的部分：镜头（看全屋、走近、看正脸、双指移动）、挡路的墙自动隐藏、时钟、按钮、保存、控制帧数、切后台暂停、画面中断后恢复。
+`starter/` 是一个能直接运行的骨架，角色和家具只是占位的方块和圆球，**必须换成用户自己的设计**。已经做好的部分：镜头（看全屋、走近、看正脸、双指移动）、挡路的墙自动隐藏、当地时间和实时天气、时钟、按钮、保存、控制帧数、切后台暂停、画面中断后恢复。
 
 把 `starter/` 复制到用户的项目文件夹，在复制出来的那份里工作：
 
 ```
 npm install
 node build.mjs                      # 生成单个 index.html
-node shots.mjs index.html shots     # 用本机 Chrome 截手机尺寸的图，同时检查报错和联网
+node shots.mjs index.html shots     # 用本机 Chrome 截手机尺寸的图，同时检查报错和多余的联网
+node place.mjs 上海                  # 查城市，把打印出来的 HOME 那一行贴进 room.js
 ```
 
 - `phone.html` 是电脑上的手机外框预览，和 index.html 放在同一个文件夹里打开。
 - 地址后面加 `?time=21:30` 可以固定时间，方便检查不同时段。
+- 地址后面加 `?weather=rain` 可以固定天气，值为 `sunny`、`cloudy`、`rain`、`snow`。截图步骤里写 `"net":false` 可以模拟断网。
+- `net-test.html` 用来测 Muse 的 Space 能不能联网，用法见 `references/handoff.md`。
 - `node shots.mjs index.html shots '[{"q":"time=13:00","do":["document.querySelector(\"[data-do=near]\").click()",2500]}]'` 可以自定义步骤：文字是要执行的脚本，数字是等待的毫秒数。
 
 安装依赖需要联网和 Node.js。用户没有装 Node.js 时，先告诉用户要装什么、从官网哪里下载，得到同意再继续。

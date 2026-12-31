@@ -1,4 +1,4 @@
-// node build.mjs : room.html + room.js + three.js + pictures -> one index.html that needs no network
+// node build.mjs : room.html + room.js + three.js + pictures -> one index.html. Only the weather comes from the network, and the page opens without it
 import { build } from 'esbuild';
 import fs from 'fs';
 const r = await build({

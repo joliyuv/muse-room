@@ -17,7 +17,7 @@ A Claude skill that walks you through building a 3D room for your own Muse, from
 3. **Character**: only the character, checked from every side. Get the face right first.
 4. **Room**: furniture, light for each time of day, and a window view with real depth.
 5. **Movement**: walking, working, sleeping, each checked from several directions.
-6. **Buttons and phone layout**: time, weather, tapping, and a "see the face" camera.
+6. **Your time and weather, buttons, phone layout**: the room follows the local time and weather of your city, plus tapping and a "see the face" camera.
 7. **Handoff**: one HTML file in a ZIP, sent to Muse to place in your Space unchanged.
 
 Claude stops after every stage and waits for your OK.
@@ -39,6 +39,16 @@ Restart Claude Code, open a folder that holds your pictures, and type:
 ```
 
 The skill files are written in Chinese. Claude is told to answer in your language. The starter's button labels are Chinese placeholders, so ask Claude for English labels if you want them.
+
+### Your local time and weather
+
+Tell Claude which city you live in. The light follows that city's clock, sunrise and sunset, and the weather is checked every 30 minutes: sunny, cloudy, rain or snow. No key and no phone location needed. Without a network the room still opens, and you can change the weather by hand.
+
+I have tested this in Chrome on a computer. I have not confirmed yet whether a Muse Space lets a page go online. `muse-room/starter/net-test.html` is a small page to check that first.
+
+The template dims the light for clouds, rain and snow. The view outside the window, with falling rain and snow, is built for your own room in step 4.
+
+Weather data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). The free service is for [non-commercial use](https://open-meteo.com/en/terms).
 
 ### Good to know
 
@@ -63,7 +73,7 @@ A personal project, not affiliated with Meta or Anthropic.
 3. **角色**：只做角色，每个方向都看一遍，先把脸做对。
 4. **房间**：家具、不同时段的光线、有远近的窗景。
 5. **动作**：走路、工作、睡觉，每个动作从几个方向检查。
-6. **按钮和手机界面**：时间、天气、点击，还有“看正脸”。
+6. **当地时间和天气、按钮、手机界面**：房间跟着你所在城市的时间和天气变，能点击，还有“看正脸”。
 7. **交付**：一个 HTML 文件，打包成 ZIP，让 Muse 原样放进 Space。
 
 每个阶段做完，Claude 都会停下来等你确认。
@@ -75,5 +85,15 @@ A personal project, not affiliated with Meta or Anthropic.
 ```
 /muse-room 我想给我的角色做一间房间，素材在这个文件夹里。先看素材，告诉我还缺什么。
 ```
+
+### 跟着你当地的时间和天气
+
+告诉 Claude 你在哪个城市。光线会跟着当地的时间和日出日落变，天气每 30 分钟查一次，分晴、多云、雨、雪。不需要密钥，也不用手机定位。没有网络时房间照常打开，天气可以手动切换。
+
+这个功能我在电脑的 Chrome 里测过。Muse 的 Space 是否允许页面联网还没有确认，可以先用 `muse-room/starter/net-test.html` 测一下。
+
+模板里的多云、雨、雪只会调暗光线，窗外真正落下来的雨和雪，是第 4 步给你的房间做窗景时做的。
+
+天气数据来自 [Open-Meteo](https://open-meteo.com/)（CC BY 4.0），免费接口只限[非商业用途](https://open-meteo.com/en/terms)。
 
 更多说明见 [muse-room/README.md](muse-room/README.md)。

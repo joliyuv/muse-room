@@ -3,15 +3,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createLoop } from './lib/loop.js';
+import { createSky } from './lib/sky.js';
 
 const $ = q => document.querySelector(q), V = (...a) => new THREE.Vector3(...a), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const Q = new URLSearchParams(location.search), KEY = 'muse-room-v1';
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } })();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ weather: S.weather })); } catch { /* a Space may forbid saving: the page still works */ } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ weather: S.weather, byHand: S.byHand, sky: weatherOf.last })); } catch { /* a Space may forbid saving: the page still works */ } };
 
 // ---------- 1. setting: change these first
 const SIZE = 10, HIGH = 7, BG = 0xece2dc;
-const WEATHER = { sunny: '晴', rain: '雨', snow: '雪' };   // the starter only dims the sun: falling rain and snow outside the window are stage 2 work
+const HOME = null;   // the user's city: run `node place.mjs 上海` and paste the line here. null = the phone's own time, weather by hand, no network
+const WEATHER = { sunny: '晴', cloudy: '多云', rain: '雨', snow: '雪' };   // the starter only dims the sun: falling rain and snow outside the window are stage 2 work
 const PLACE = { work: [2.7, 7], rest: [5.2, 5.4], sleep: [7.6, 2.4], hi: [5.6, 6.2] };   // floor position for every activity
 const FACING = { work: -Math.PI / 2, rest: Math.PI / 4, sleep: Math.PI / 4, hi: Math.PI / 4 };
 const SAY = { work: '在书桌前工作', rest: '在休息', sleep: '睡着了', hi: '跟你打招呼' };
@@ -19,9 +21,10 @@ const LINES = { work: ['马上写完这一行。'], rest: ['坐一会儿吧。']
 const LIGHT = { // sky colour and strength, sun colour and strength
   morning: [0xfff0dc, 2.2, 0xffd9a0, 2.6], day: [0xffffff, 2.4, 0xfff2dc, 3], evening: [0xffe2c4, 1.9, 0xffb67a, 2.4], night: [0x7f95d8, 1.0, 0x9db8ff, .8],
 };
-const segment = h => h >= 6 && h < 10 ? 'morning' : h >= 10 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'evening' : 'night';
 const habit = h => h >= 23 || h < 6 ? 'sleep' : h >= 17 ? 'rest' : 'work';
-const S = { act: 'work', weather: WEATHER[saved.weather] ? saved.weather : 'sunny', asked: 0 };
+const S = { act: 'work', weather: WEATHER[saved.weather] ? saved.weather : 'sunny', byHand: !HOME || saved.byHand === true, asked: 0 };
+const weatherOf = createSky({ place: HOME, last: saved.sky, changed: () => { real(); save(); marks(); } }), segment = weatherOf.segment;   // real time, sunrise, sunset and weather of HOME
+const real = () => { if (!S.byHand && weatherOf.last) S.weather = weatherOf.last.kind; }; real(); if (WEATHER[Q.get('weather')]) { S.weather = Q.get('weather'); S.byHand = true; }
 
 // ---------- 2. renderer and light
 const R = new THREE.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(2, devicePixelRatio));
@@ -82,11 +85,11 @@ const life = dt => {
 };
 
 // ---------- 7. page
-const now = () => { const d = new Date(), t = Q.get('time'); if (t && /^\d+:\d+$/.test(t)) d.setHours(...t.split(':').map(Number)); return d; }, hour = () => now().getHours() + now().getMinutes() / 60;
+const now = () => { const d = weatherOf.now(), t = Q.get('time'); if (t && /^\d+:\d+$/.test(t)) d.setHours(...t.split(':').map(Number)); return d; }, hour = () => now().getHours() + now().getMinutes() / 60;
 let shown = ''; const clock = () => { const d = now(), t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); if (t === shown) return; shown = t; $('#clock').textContent = t; $('#date').textContent = `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')} 周${'日一二三四五六'[d.getDay()]}`; if (!(S.asked > 0) && S.act !== habit(hour())) go(habit(hour())); };
-const c0 = new THREE.Color(), light = k => { const [a, b, c, d] = LIGHT[segment(hour())]; sky.color.lerp(c0.set(a), k); sky.intensity += (b - sky.intensity) * k; sun.color.lerp(c0.set(c), k); sun.intensity += ((S.weather === 'sunny' ? d : d * .25) - sun.intensity) * k; };
-const marks = () => { $('#weather').textContent = WEATHER[S.weather]; for (const b of document.querySelectorAll('[data-do]')) { const n = b.dataset.do; b.setAttribute('aria-pressed', n === view || n === S.act || (n === 'rest' && S.act === 'sleep')); } };
-const DO = { hi: () => go('hi', 6), work: () => go('work', 300), rest: () => go(habit(hour()) === 'sleep' ? 'sleep' : 'rest', 300), now: () => go(habit(hour())), weather: () => { const k = Object.keys(WEATHER); S.weather = k[(k.indexOf(S.weather) + 1) % k.length]; save(); marks(); }, face: () => look('face'), near: () => look('near'), room: () => look('room') };
+const c0 = new THREE.Color(), light = k => { const [a, b, c, d] = LIGHT[segment(hour())]; sky.color.lerp(c0.set(a), k); sky.intensity += (b - sky.intensity) * k; sun.color.lerp(c0.set(c), k); sun.intensity += (d * (S.weather === 'sunny' ? 1 : S.weather === 'cloudy' ? .5 : .25) - sun.intensity) * k; };
+const marks = () => { const w = weatherOf.last, at = w && weatherOf.now(new Date(w.at)); $('#weather').textContent = (HOME ? HOME.name + ' ' : '') + WEATHER[S.weather]; $('#from').textContent = !HOME ? '' : S.byHand ? '手动' : w ? `Open-Meteo ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}` : '还没查到天气'; for (const b of document.querySelectorAll('[data-do]')) { const n = b.dataset.do; b.setAttribute('aria-pressed', n === view || n === S.act || (n === 'rest' && S.act === 'sleep')); } };
+const DO = { hi: () => go('hi', 6), work: () => go('work', 300), rest: () => go(habit(hour()) === 'sleep' ? 'sleep' : 'rest', 300), now: () => { S.byHand = !HOME; real(); save(); go(habit(hour())); }, weather: () => { S.byHand = true; const k = Object.keys(WEATHER); S.weather = k[(k.indexOf(S.weather) + 1) % k.length]; save(); marks(); }, face: () => look('face'), near: () => look('near'), room: () => look('room') };
 for (const b of document.querySelectorAll('[data-do]')) b.onclick = () => DO[b.dataset.do]();
 const ray = new THREE.Raycaster(); let down = null, fingers = 0;
 R.domElement.addEventListener('pointerdown', e => { fingers++; down = fingers === 1 && [e.clientX, e.clientY]; if (fingers > 1 || e.button === 2) { free = true; goal.d = goal.az = null; } });
@@ -100,12 +103,12 @@ size(); cam.position.copy(MID).add(o.setFromSpherical(sph.set(whole(), Math.PI /
 S.act = habit(hour()); me.position.set(PLACE[S.act][0], 0, PLACE[S.act][1]); me.rotation.y = FACING[S.act]; $('#say').textContent = SAY[S.act]; light(1); marks();
 const frame = dt => {
   for (let n = Math.ceil(dt / .034), i = 0; i < n; i++) life(dt / n);
-  clock(); light(1 - Math.exp(-dt * 2)); follow(dt); ctl.update(); walls(); R.render(scene, cam);
+  clock(); weatherOf.check(); light(1 - Math.exp(-dt * 2)); follow(dt); ctl.update(); walls(); R.render(scene, cam);
   if (bubble > 0) { if ((bubble -= dt) <= 0) $('#bubble').classList.remove('on'); o.set(me.position.x, me.position.y + 2.5, me.position.z).project(cam); const b = $('#bubble'); b.style.transform = `translate(${clamp((o.x + 1) / 2 * innerWidth - b.offsetWidth / 2, 10, innerWidth - b.offsetWidth - 10)}px,${Math.max(pad.t + 4, (1 - o.y) / 2 * innerHeight - b.offsetHeight)}px)`; }
 };
 const loop = createLoop({
   R, frame, size, active: () => true, restored: () => {},          // restored: make environment maps and other render targets again here
-  rate: () => goal.d != null || goal.az != null ? 60 : S.phase === 'walk' || bubble > 0 || S.weather !== 'sunny' ? 30 : 15,
+  rate: () => goal.d != null || goal.az != null ? 60 : S.phase === 'walk' || bubble > 0 || S.weather === 'rain' || S.weather === 'snow' ? 30 : 15,
   back: away => { shown = ''; if (away > 2 && !(S.asked > away)) { S.asked = 0; const a = habit(hour()); if (a !== S.act) { go(a); me.position.set(PLACE[a][0], 0, PLACE[a][1]); } light(1); } },
 });
 window.MuseRoom = loop.api; window.ready = true;

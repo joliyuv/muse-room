@@ -12,14 +12,14 @@ button[aria-pressed=true]{color:var(--fg);font-weight:700}button:focus-visible{o
 #top,#bar{position:fixed;left:0;right:0;background:var(--bg)}
 #top{top:0;padding:max(12px,env(safe-area-inset-top)) 22px 6px;pointer-events:none}
 #row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-weight:600;max-width:720px;margin:auto}
-#clock{font-size:30px;line-height:44px;font-weight:700;font-variant-numeric:tabular-nums}#weather{text-align:right}
+#clock{font-size:30px;line-height:44px;font-weight:700;font-variant-numeric:tabular-nums}#sky{text-align:right;line-height:1.25}#from{display:block;font-size:10px;font-weight:400;color:var(--dim)}
 #say{text-align:center;font-size:13px;color:var(--dim);min-height:17px}
 #bar{bottom:0;padding:2px 16px max(10px,env(safe-area-inset-bottom))}
 .r{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;max-width:460px;margin:0 auto}.r+.r{border-top:1px solid var(--line)}
 #bubble{position:fixed;left:0;top:0;max-width:230px;padding:9px 14px;background:#fbf6f2;border-radius:14px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .2s}#bubble.on{opacity:1}
 #lost{position:fixed;inset:0;width:100%;background:var(--bg);color:var(--fg)}
 </style></head><body>
-<div id="top"><div id="row"><span id="date"></span><span id="clock"></span><span id="weather"></span></div><div id="say" role="status"></div></div>
+<div id="top"><div id="row"><span id="date"></span><span id="clock"></span><span id="sky"><span id="weather"></span><span id="from"></span></span></div><div id="say" role="status"></div></div>
 <div id="bubble" role="status"></div>
 <div id="bar">
 <div class="r"><button data-do="hi">打招呼</button><button data-do="work">工作</button><button data-do="rest">休息</button><button data-do="now">回到现在</button></div>
